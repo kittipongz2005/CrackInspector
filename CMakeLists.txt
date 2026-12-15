@@ -10,6 +10,7 @@ find_package(OpenCV REQUIRED COMPONENTS core imgproc highgui imgcodecs ml)
 add_executable(crack_inspector
     src/main.cpp
     src/detector.cpp
+    src/dataset.cpp
 )
 
 target_include_directories(crack_inspector PRIVATE
