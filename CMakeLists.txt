@@ -12,6 +12,7 @@ add_executable(crack_inspector
     src/detector.cpp
     src/dataset.cpp
     src/classifier.cpp
+    src/dashboard.cpp
 )
 
 target_include_directories(crack_inspector PRIVATE
