@@ -115,7 +115,7 @@ cv::Mat renderDashboard(const DetectionResult& det, const InspectionVerdict& ver
     drawPanel(canvas, det.inputImage, cv::Rect(30, 145, 500, 400), "Input View (Raw)");
     drawPanel(canvas, det.croppedCircle, cv::Rect(560, 145, 400, 220), "Cropped Detect Ref");
     drawPanel(canvas, det.roiImage, cv::Rect(560, 445, 400, 100), "Surface Analysis (ROI)");
-    drawPanel(canvas, det.edgeStripVert, cv::Rect(980, 145, 80, 400), "Full Edge Strip");
+    drawPanel(canvas, det.edgeStripVert, cv::Rect(980, 145, 80, 400), "Edge Strip");
 
     return canvas;
 }
