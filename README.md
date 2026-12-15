@@ -5,7 +5,7 @@
 ![CMake](https://img.shields.io/badge/CMake-3.16%2B-064F8C?logo=cmake&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0078D6?logo=windows&logoColor=white)
 
-ระบบ **ตรวจจับรอยแตกฝากระป๋องอัตโนมัติ (Automated Can-Seam Crack Inspection)** ที่รวมงานแล็บ **Lab 1–4** (Contour/Hu Moments, Polar Unwrapping, ROI Extraction, Data Augmentation, `ANN_MLP` Classification และ Result Dashboard) เข้าไว้ในโปรเจค **C++17 / OpenCV / CMake** เดียว
+ระบบ **ตรวจจับรอยแตกฝากระป๋องอัตโนมัติ (Automated Can-Seam Crack Inspection)** ที่เขียนด้วย **C++17 / OpenCV / CMake** ผสานการประมวลผลภาพ (Contour, Hu Moments, Polar Unwrapping, Projection Profile) เข้ากับโมเดล **Artificial Neural Network (`ANN_MLP`)** และแสดงผลผ่านหน้าต่าง **Result Dashboard**
 
 ---
 
@@ -15,7 +15,7 @@
 | :---: | :---: |
 | ![Crack Found Dashboard](docs/screenshots/dashboard_crack.jpg) | ![Normal Dashboard](docs/screenshots/dashboard_normal.jpg) |
 
-*Dashboard แสดงทั้งผลตรวจสอบความกว้างขอบ (`Width Rule`), ผลทำนายจากโมเดล `ANN_MLP` (`AI Class` + `Confidence`), มุมหมุนอัตโนมัติ (`Rot`) และภาพประกอบ 4 ช่อง: `Input View (Raw)`, `Cropped Detect Ref`, `Surface Analysis (ROI)`, `Edge Strip`*
+*Dashboard แสดงผลตรวจสอบความกว้างขอบ (`Width Rule`), ผลทำนายจากโมเดล `ANN_MLP` (`AI Class` + `Confidence`), มุมหมุนอัตโนมัติ (`Rot`) และภาพประกอบ 4 ช่อง: `Input View (Raw)`, `Cropped Detect Ref`, `Surface Analysis (ROI)`, `Edge Strip`*
 
 ---
 
@@ -35,14 +35,14 @@ flowchart LR
     I --> J
 ```
 
-### การรวมงาน Lab 1–4 เข้าด้วยกัน
+### ความสามารถหลักของระบบ
 
-| Lab เดิม | ความสามารถที่นำมารวม | โมดูลในโปรเจค |
+| ส่วนประกอบ | หน้าที่ | โมดูล |
 |---|---|---|
-| **Lab 1** | หาขอบ Sobel, `findContours`, กรองวัตถุทรงกลมด้วย Hu Moments, คลี่ขอบ Polar และ Projection Histogram | `include/detector.hpp`, `src/detector.cpp` |
-| **Lab 2** | Threshold Histogram, สแกนหา `xLeft`–`xRight`, หมุนภาพอัตโนมัติ และตัด ROI | `include/detector.hpp`, `src/detector.cpp` |
-| **Lab 3** | Data Augmentation (shift / rotate / noise / blur), สกัด Feature 120 ค่า, เทรนและทำนาย `ANN_MLP` | `include/dataset.hpp`, `src/dataset.cpp`, `include/classifier.hpp`, `src/classifier.cpp` |
-| **Lab 4** | วัดความกว้างรอย (`45–57`), จำแนก `Crack` / `No Crack` พร้อม Confidence และ Result Dashboard | `include/dashboard.hpp`, `src/dashboard.cpp`, `src/main.cpp` |
+| **Seam & ROI Detector** | หาขอบ Sobel, `findContours`, กรองวัตถุทรงกลมด้วย Hu Moments, คลี่ขอบด้วย `warpPolar`, หมุนภาพอัตโนมัติ และตัด ROI พร้อมวัดความกว้างขอบ | `include/detector.hpp`, `src/detector.cpp` |
+| **Dataset & Feature Pipeline** | ทำ Data Augmentation (shift / rotate / Gaussian noise / blur) และสกัด Vertical Projection Feature 120 ค่า (normalize 0–1) พร้อมส่งออก CSV | `include/dataset.hpp`, `src/dataset.cpp` |
+| **ANN_MLP Classifier** | เทรน/โหลด/บันทึกโมเดล `cv::ml::ANN_MLP`, ทำนายคลาสพร้อมคะแนน Confidence และคำนวณ Accuracy + Confusion Matrix | `include/classifier.hpp`, `src/classifier.cpp` |
+| **Hybrid Verdict & Dashboard** | ผสานกฎความกว้างขอบกับผลจาก `ANN_MLP` และแสดงผลบนหน้าต่าง Result Dashboard (1100×620) | `include/dashboard.hpp`, `src/dashboard.cpp`, `src/main.cpp` |
 
 ---
 
@@ -67,21 +67,19 @@ CrackInspector/
 │   ├── classifier.cpp
 │   └── dashboard.cpp
 └── models/
-    └── seam_flange_crack.xml   # โมเดล ANN_MLP ที่เทรนจาก SeamFlangeCrack
+    └── seam_flange_crack.xml   # โมเดล ANN_MLP ที่เทรนจากชุดข้อมูล SeamFlangeCrack
 ```
 
 ---
 
-## จุดสำคัญที่ปรับปรุงและแก้บั๊กจากโค้ดต้นฉบับ
+## จุดเด่นทางวิศวกรรม
 
-- **เปลี่ยน `cv::linearPolar` เป็น `cv::warpPolar(..., WARP_FILL_OUTLIERS)`** (`detector.cpp`) — แก้ปัญหาพิกเซลนอกขอบรูปเป็นค่าสุ่ม/ไม่นิ่งข้ามรอบ ทำให้ผลลัพธ์ deterministic 100%
-- **เพิ่ม broken-rim contour fallback** (`detector.cpp`) — หากหา contour วงกลมไม่เจอ จะลอง erode `edgeMask` (ภาพขอบดำบนพื้นขาว) 1 รอบเพื่อเชื่อมขอบที่ขาด 1–2 px (กู้ `Good (3).jpg` และ `Good (5).jpg` ได้สำเร็จ)
-- **จำกัดลูปหมุนภาพสูงสุด 4 รอบ** (`detector.cpp`) — แทน `while (true)` เดิม เพื่อไม่ให้โปรแกรมค้างถ้าไม่เจอขอบ
-- **แทนที่อาร์เรย์คงที่ `hist[1000]` และ `val[120]` ด้วย `std::vector`** และ `resize` เป็น `120x40` ก่อนสกัด feature เสมอ (`detector.cpp`, `dataset.cpp`)
-- **แก้บั๊ก Data Augmentation** (`dataset.cpp`) — บันทึกภาพที่ใส่ noise จริง (`CV_8UC1`) แทนภาพต้นฉบับที่ยังไม่ใส่ noise (บั๊กเดิมใน `LprGenerate.cpp`)
-- **รองรับจำนวนคลาสแบบไดนามิกและคืนค่า Confidence** (`classifier.cpp`) — แก้การ hardcode `10` คลาสใน `LprLearn.cpp`
-- **แยก Train/Test ก่อนทำ Augmentation** (`main.cpp`) — ป้องกัน Data Leakage ตอนวัดความแม่นยำบนชุด Test
-- **แก้คำบรรยาย `"Edge Strip"` โดนตัดขอบขวา** บนหน้าต่าง Dashboard (`dashboard.cpp`)
+- **Deterministic Polar Unwrapping:** ใช้ `cv::warpPolar(..., WARP_FILL_OUTLIERS)` แทน `cv::linearPolar` เพื่อจัดการพิกเซลนอกขอบรูปให้เป็น `0` อย่างสม่ำเสมอ ได้ผลลัพธ์คงที่ทุกรอบ
+- **Broken-Rim Contour Fallback:** หากหา contour วงกลมปิดไม่เจอ จะ erode `edgeMask` (ขอบดำบนพื้นขาว) 1 รอบเพื่อเชื่อมขอบที่ขาด 1–2 px อัตโนมัติ (ช่วยให้ตรวจจับ `Good (3).jpg` และ `Good (5).jpg` ได้ครบ)
+- **Bounded Auto-Rotation:** จำกัดการหมุนภาพหาขอบไม่เกิน 4 ทิศทาง (0°/90°/180°/270°) ป้องกันโปรแกรมวนลูปไม่สิ้นสุด
+- **Dynamic Memory Buffers:** ใช้ `std::vector` สำหรับ Histogram และปรับขนาดภาพเป็น `120x40` ก่อนสกัด feature 120 ค่าทุกครั้ง ป้องกัน buffer overflow
+- **Realistic Data Augmentation & Leak-Free Split:** บันทึกภาพที่ผ่านการเติม noise/blur จริง (`CV_8UC1`) และแบ่งชุด Train/Test ก่อนทำ Augmentation เฉพาะฝั่ง Train เพื่อป้องกัน Data Leakage
+- **Multi-Class Ready Classifier:** รองรับจำนวนคลาสตามขนาดข้อมูลจริง (`in → hidden → numClasses`) และคืนค่า Confidence scores ของทุกคลาส
 
 ---
 
@@ -148,7 +146,7 @@ cmake --build build --config Release
   --augment --test-ratio 0.25 `
   --model models\seam_flange_crack.xml
 
-# หรือแยกโฟลเดอร์ bad/good และส่งออก in.txt / out.txt แบบ Lab 3
+# หรือแยกโฟลเดอร์ bad/good และส่งออก feature/label CSV (in.txt, out.txt)
 .\build\Release\crack_inspector.exe --train `
   --bad-dir dataset\raw\bad --good-dir dataset\raw\good `
   --augment --export-csv-dir data\csv `
@@ -194,8 +192,8 @@ cmake --build build --config Release
 
 ---
 
-## ข้อจำกัดและข้อแนะนำเพิ่มเติม
+## ข้อจำกัดและแนวทางต่อยอด
 
 - ชุดข้อมูล `SeamFlangeCrack` มีภาพต้นฉบับเพียง **16 รูป** ค่า Test accuracy จึงอาจเปลี่ยนได้ตาม `--seed` ควรเก็บภาพจริงเพิ่มก่อนนำไปใช้กับงาน QC จริง
-- สำหรับอาการ **`SeamInsideNoPowder`** กฎความกว้าง `width == 0 -> Normal` ของ Lab 4 ใช้ตรงๆ ไม่ได้ เพราะอาการไม่มีแป้งทำให้ขอบ seam หาย (`w=0` ในรูป `No *.jpg` เกือบทั้งหมด) แนะนำให้เทรนโมเดลแยกด้วย `--bad-prefix No` และทดสอบด้วย `--mode ai`
-- โครงสร้างโปรเจคนี้ยังไม่รวมชุดไฟล์ภาพต้นฉบับและวิดีโอ (`SeamFlangeCrack/`, `SeamInsideNoPowder/`) ไว้ใน repository
+- สำหรับอาการ **`SeamInsideNoPowder`** กฎความกว้าง `width == 0 -> Normal` ไม่เหมาะใช้งานโดยตรง เพราะอาการไม่มีแป้งทำให้ขอบ seam หาย (`w=0` ในรูป `No *.jpg` เกือบทั้งหมด) แนะนำให้เทรนโมเดลแยกด้วย `--bad-prefix No` และทดสอบด้วย `--mode ai`
+- Repository นี้ไม่รวมไฟล์ภาพต้นฉบับ (`SeamFlangeCrack/`, `SeamInsideNoPowder/`) เพื่อลดขนาด repo
