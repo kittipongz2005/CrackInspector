@@ -1,0 +1,46 @@
+# Build outputs
+build/
+out/
+bin/
+lib/
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.obj
+*.lib
+*.exp
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.suo
+*.sdf
+*.opensdf
+*.ipch
+*.tlog
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+
+# Local datasets & generated artifacts
+dataset/augmented/
+data/
+*.txt
+!CMakeLists.txt
+!README.md
+
+# Trained models (uncomment if you want to commit model.xml)
+# models/*.xml
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store
