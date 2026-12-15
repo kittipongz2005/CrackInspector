@@ -65,7 +65,7 @@ bool SeamClassifier::load(const std::string& modelPath) {
     }
 
     model_ = std::move(model);
-    numClasses_ = layers.at<int>(layers.total() - 1);
+    numClasses_ = layers.at<int>(static_cast<int>(layers.total() - 1));
     return numClasses_ > 0;
 }
 
