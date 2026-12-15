@@ -111,7 +111,7 @@ cv::Mat renderDashboard(const DetectionResult& det, const InspectionVerdict& ver
     cv::putText(canvas, verdict.details, cv::Point(30, 106),
                 cv::FONT_HERSHEY_SIMPLEX, 0.65, cv::Scalar(230, 230, 230), 1, cv::LINE_AA);
 
-    // Four visual panels modeled after Lab 4.
+    // Four visual panels for raw input, cropped object, ROI, and edge strip.
     drawPanel(canvas, det.inputImage, cv::Rect(30, 145, 500, 400), "Input View (Raw)");
     drawPanel(canvas, det.croppedCircle, cv::Rect(560, 145, 400, 220), "Cropped Detect Ref");
     drawPanel(canvas, det.roiImage, cv::Rect(560, 445, 400, 100), "Surface Analysis (ROI)");

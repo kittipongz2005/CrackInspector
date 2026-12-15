@@ -144,7 +144,7 @@ std::vector<cv::Mat> generateAugmentedImages(const cv::Mat& image,
     cv::Mat base;
     cv::resize(gray, base, cv::Size(cfg.width, cfg.height));
 
-    // Geometric variants matching Lab 3 LprGenerate.cpp.
+    // Geometric variants (identity, horizontal shifts, small rotations).
     const std::vector<cv::Mat> variants = {
         base,
         applyHorizontalShearShift(base, 0, -10),

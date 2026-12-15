@@ -24,7 +24,6 @@ cv::Mat toGrayscale8U(const cv::Mat& image);
 cv::Mat extractVerticalProjectionFeature(const cv::Mat& image, const FeatureConfig& cfg = {});
 
 // Generates augmented grayscale samples (resize, shifts, rotations, Gaussian noise, blurs).
-// Fixes the LprGenerate bug where the original un-noised image was saved instead of the noisy result.
 std::vector<cv::Mat> generateAugmentedImages(const cv::Mat& image,
                                              const FeatureConfig& cfg = {},
                                              unsigned int seed = 42);
@@ -47,7 +46,7 @@ bool buildFeatureMatrices(const std::vector<cv::Mat>& images,
                           cv::Mat& outResponses,
                           const FeatureConfig& cfg = {});
 
-// Exports feature/response matrices as CSV files compatible with Lab 3 (in.txt / out.txt).
+// Exports feature/response matrices as CSV files (in.txt / out.txt).
 bool saveMatricesToCsv(const cv::Mat& features,
                        const cv::Mat& responses,
                        const std::string& featuresPath,

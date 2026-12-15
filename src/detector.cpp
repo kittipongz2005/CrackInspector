@@ -46,7 +46,7 @@ DetectionResult extractSeamROI(const cv::Mat& inputBgr, const DetectorConfig& cf
         res.grayImage = blurred.clone();
     }
 
-    // 2. Sobel edge magnitude approximation (Lab 1-4).
+    // 2. Sobel edge magnitude approximation.
     cv::Mat gradX, gradY, absGradX, absGradY, grad;
     cv::Sobel(res.grayImage, gradX, CV_16S, 1, 0, 3, 1, 0, cv::BORDER_DEFAULT);
     cv::convertScaleAbs(gradX, absGradX);
@@ -107,7 +107,7 @@ DetectionResult extractSeamROI(const cv::Mat& inputBgr, const DetectorConfig& cf
     res.boundingBox = bestRect;
     res.croppedCircle = res.grayImage(bestRect).clone();
 
-    // 4. Polar unwrapping loop with bounded rotations (fixes Lab 2/4 infinite loop risk).
+    // 4. Polar unwrapping loop with bounded rotations.
     cv::Mat candidate = res.croppedCircle.clone();
     const int maxSteps = std::max(1, cfg.maxRotations);
 

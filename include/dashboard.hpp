@@ -26,14 +26,14 @@ struct InspectionVerdict {
     std::string details;
 };
 
-// Combines rule-based width inspection (Lab 4) and ANN_MLP prediction (Lab 3/4).
+// Combines rule-based width inspection and ANN_MLP prediction.
 // Class convention: 0 = Crack/Bad, 1 = Normal/Good.
 InspectionVerdict evaluateVerdict(const DetectionResult& det,
                                   const PredictionResult& pred,
                                   const DetectorConfig& cfg = {},
                                   DecisionMode mode = DecisionMode::Hybrid);
 
-// Renders the 1100x620 Result Dashboard image modeled after Lab 4.
+// Renders the 1100x620 Result Dashboard image.
 cv::Mat renderDashboard(const DetectionResult& det,
                         const InspectionVerdict& verdict);
 

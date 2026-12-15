@@ -42,14 +42,14 @@ struct DetectionResult {
     int seamWidth = 0;
 };
 
-// Checks whether a contour resembles a large circular object (Lab 1-4 rule).
+// Checks whether a contour resembles a large circular object.
 bool isCircularContour(const std::vector<cv::Point>& contour, const DetectorConfig& cfg);
 
 // Extracts the largest circular object, unwraps its outer rim using linearPolar,
 // rotates up to maxRotations times to align the gap, and crops the ROI strip.
 DetectionResult extractSeamROI(const cv::Mat& inputBgr, const DetectorConfig& cfg = {});
 
-// Evaluates the rule-based seam width check from Lab 4.
+// Evaluates the rule-based seam width check.
 bool isSeamWidthNormal(int seamWidth, const DetectorConfig& cfg = {});
 
 } // namespace crack

@@ -32,7 +32,6 @@ struct EvaluationResult {
 class SeamClassifier {
 public:
     // Trains an ANN_MLP with layers [features.cols, hiddenUnits, responses.cols].
-    // Fixes LprLearn's hardcoded 10-class evaluation bug.
     bool train(const cv::Mat& features,
                const cv::Mat& responses,
                const ClassifierConfig& cfg = {});

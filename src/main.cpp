@@ -322,7 +322,7 @@ int runTrain(int argc, char** argv) {
         const std::string featCsv = (fs::path(exportCsvDir) / "in.txt").string();
         const std::string respCsv = (fs::path(exportCsvDir) / "out.txt").string();
         if (crack::saveMatricesToCsv(trainFeatures, trainResponses, featCsv, respCsv)) {
-            std::cout << "Exported Lab 3 CSV files to " << exportCsvDir << "\n";
+            std::cout << "Exported feature/label CSV files to " << exportCsvDir << "\n";
         }
     }
 
