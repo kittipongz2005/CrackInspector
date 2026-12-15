@@ -57,30 +57,45 @@ DetectionResult extractSeamROI(const cv::Mat& inputBgr, const DetectorConfig& cf
     cv::threshold(grad, res.edgeMask, cfg.sobelThreshold, 255, cv::THRESH_BINARY_INV);
 
     // 3. Find circular contours and pick the largest valid one.
-    std::vector<std::vector<cv::Point>> contours;
-    std::vector<cv::Vec4i> hierarchy;
-    cv::findContours(res.edgeMask, contours, hierarchy, cv::RETR_TREE, cv::CHAIN_APPROX_SIMPLE);
+    auto findLargestCircleRect = [&](const cv::Mat& mask, cv::Rect& outRect) -> bool {
+        std::vector<std::vector<cv::Point>> contours;
+        std::vector<cv::Vec4i> hierarchy;
+        cv::findContours(mask, contours, hierarchy, cv::RETR_TREE, cv::CHAIN_APPROX_SIMPLE);
 
-    double maxArea = 0.0;
-    bool foundContour = false;
+        double maxArea = 0.0;
+        bool found = false;
+        const cv::Rect imageBounds(0, 0, res.grayImage.cols, res.grayImage.rows);
+
+        for (const auto& contour : contours) {
+            std::vector<cv::Point> poly;
+            cv::approxPolyDP(contour, poly, 1.0, true);
+            if (poly.size() <= 5) {
+                continue;
+            }
+            if (!isCircularContour(poly, cfg)) {
+                continue;
+            }
+
+            const double area = cv::contourArea(poly);
+            if (area > maxArea) {
+                maxArea = area;
+                outRect = cv::boundingRect(poly) & imageBounds;
+                found = (outRect.width > 0 && outRect.height > 0);
+            }
+        }
+        return found;
+    };
+
     cv::Rect bestRect;
-    const cv::Rect imageBounds(0, 0, res.grayImage.cols, res.grayImage.rows);
-
-    for (const auto& contour : contours) {
-        std::vector<cv::Point> poly;
-        cv::approxPolyDP(contour, poly, 1.0, true);
-        if (poly.size() <= 5) {
-            continue;
-        }
-        if (!isCircularContour(poly, cfg)) {
-            continue;
-        }
-
-        const double area = cv::contourArea(poly);
-        if (area > maxArea) {
-            maxArea = area;
-            bestRect = cv::boundingRect(poly) & imageBounds;
-            foundContour = (bestRect.width > 0 && bestRect.height > 0);
+    bool foundContour = findLargestCircleRect(res.edgeMask, bestRect);
+    if (!foundContour) {
+        // Fallback: bridge 1-2 px gaps in dark Sobel edges (edgeMask is black-on-white).
+        cv::Mat closedMask;
+        const cv::Mat kernel = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(3, 3));
+        cv::erode(res.edgeMask, closedMask, kernel, cv::Point(-1, -1), 1);
+        foundContour = findLargestCircleRect(closedMask, bestRect);
+        if (foundContour) {
+            res.edgeMask = std::move(closedMask);
         }
     }
 
@@ -100,8 +115,11 @@ DetectionResult extractSeamROI(const cv::Mat& inputBgr, const DetectorConfig& cf
         cv::Mat polar;
         const cv::Point2f center(static_cast<float>(candidate.cols) * 0.5f,
                                  static_cast<float>(candidate.rows) * 0.5f);
-        const double maxRadius = static_cast<double>(candidate.cols) * 0.5;
-        cv::linearPolar(candidate, polar, center, maxRadius, cv::INTER_LINEAR);
+        const double maxRadius = static_cast<double>(std::min(candidate.cols, candidate.rows)) * 0.5;
+        // Use warpPolar with WARP_FILL_OUTLIERS instead of deprecated linearPolar so
+        // out-of-bounds pixels are deterministically filled with 0.
+        cv::warpPolar(candidate, polar, candidate.size(), center, maxRadius,
+                      cv::INTER_LINEAR | cv::WARP_POLAR_LINEAR | cv::WARP_FILL_OUTLIERS);
 
         const int stripW = std::min(cfg.edgeStripWidth, polar.cols);
         if (stripW <= 0 || polar.rows <= 0) {
