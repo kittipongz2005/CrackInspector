@@ -53,6 +53,7 @@ DetectionResult extractSeamROI(const cv::Mat& inputBgr, const DetectorConfig& cf
     cv::Sobel(res.grayImage, gradY, CV_16S, 0, 1, 3, 1, 0, cv::BORDER_DEFAULT);
     cv::convertScaleAbs(gradY, absGradY);
     cv::addWeighted(absGradX, 0.5, absGradY, 0.5, 0, grad);
+    res.sobelGrad = grad.clone();
 
     cv::threshold(grad, res.edgeMask, cfg.sobelThreshold, 255, cv::THRESH_BINARY_INV);
 
@@ -95,6 +96,7 @@ DetectionResult extractSeamROI(const cv::Mat& inputBgr, const DetectorConfig& cf
         cv::erode(res.edgeMask, closedMask, kernel, cv::Point(-1, -1), 1);
         foundContour = findLargestCircleRect(closedMask, bestRect);
         if (foundContour) {
+            res.usedFallback = true;
             res.edgeMask = std::move(closedMask);
         }
     }

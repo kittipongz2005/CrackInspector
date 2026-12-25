@@ -37,4 +37,18 @@ InspectionVerdict evaluateVerdict(const DetectionResult& det,
 cv::Mat renderDashboard(const DetectionResult& det,
                         const InspectionVerdict& verdict);
 
+// Renders and saves individual pipeline step visuals & projection histogram charts
+// into outDir (01_input_bbox.png .. 07_histogram2_120bin.png).
+bool saveStepVisuals(const DetectionResult& det,
+                     const cv::Mat& feature120,
+                     const InspectionVerdict& verdict,
+                     const DetectorConfig& cfg,
+                     const std::string& outDir);
+
+// Renders an overlaid 120-bin normalized histogram comparison chart (Normal vs Crack).
+cv::Mat renderFeatureComparison(const cv::Mat& normalFeat120,
+                                const cv::Mat& crackFeat120,
+                                const std::string& normalLabel,
+                                const std::string& crackLabel);
+
 } // namespace crack

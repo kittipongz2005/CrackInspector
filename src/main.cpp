@@ -29,8 +29,10 @@ void printUsage() {
         << "  crack_inspector --version\n"
         << "  crack_inspector --help\n\n"
         << "  crack_inspector --inspect --image <path> [--model <model.xml>]\n"
-        << "      [--mode hybrid|width|ai] [--save <dashboard.jpg>] [--no-gui]\n"
+        << "      [--mode hybrid|width|ai] [--save <dashboard.jpg>] [--save-steps <dir>] [--no-gui]\n"
         << "      [--min-width N] [--max-width N] [--hist-thresh N]\n\n"
+        << "  crack_inspector --compare --good <img1> --bad <img2> --save <out.png>\n"
+        << "      [--hist-thresh N]\n\n"
         << "  crack_inspector --batch --data-dir <dir> [--bad-prefix Bad] [--good-prefix Good]\n"
         << "      [--model <model.xml>] [--mode hybrid|width|ai] [--csv <report.csv>]\n"
         << "      [--min-width N] [--max-width N] [--hist-thresh N]\n\n"
@@ -367,6 +369,7 @@ int runInspect(int argc, char** argv) {
     std::string imagePath;
     std::string modelPath;
     std::string savePath;
+    std::string saveStepsDir;
     std::string modeStr = "hybrid";
     bool noGui = false;
     crack::DetectorConfig detCfg;
@@ -377,6 +380,7 @@ int runInspect(int argc, char** argv) {
         if (arg == "--image" && nextArg(argc, argv, i, imagePath)) {
         } else if (arg == "--model" && nextArg(argc, argv, i, modelPath)) {
         } else if (arg == "--save" && nextArg(argc, argv, i, savePath)) {
+        } else if (arg == "--save-steps" && nextArg(argc, argv, i, saveStepsDir)) {
         } else if (arg == "--mode" && nextArg(argc, argv, i, modeStr)) {
         } else if (arg == "--no-gui") {
             noGui = true;
@@ -406,13 +410,16 @@ int runInspect(int argc, char** argv) {
         return 1;
     }
 
+    const cv::Mat feat = !det.roiImage.empty()
+        ? crack::extractVerticalProjectionFeature(det.roiImage)
+        : cv::Mat();
+
     crack::PredictionResult pred;
     if (!modelPath.empty()) {
         crack::SeamClassifier classifier;
         if (!classifier.load(modelPath)) {
             std::cerr << "Warning: failed to load model " << modelPath << "; using width rule only.\n";
-        } else {
-            const cv::Mat feat = crack::extractVerticalProjectionFeature(det.roiImage);
+        } else if (!feat.empty()) {
             pred = classifier.predict(feat);
         }
     }
@@ -434,10 +441,69 @@ int runInspect(int argc, char** argv) {
         std::cout << "Saved dashboard to " << savePath << "\n";
     }
 
+    if (!saveStepsDir.empty()) {
+        if (crack::saveStepVisuals(det, feat, verdict, detCfg, saveStepsDir)) {
+            std::cout << "Saved pipeline step visuals to " << saveStepsDir << "\n";
+        } else {
+            std::cerr << "Warning: failed to save pipeline step visuals.\n";
+        }
+    }
+
     if (!noGui) {
         cv::imshow("Result Dashboard", dashboard);
         cv::waitKey(0);
     }
+    return 0;
+}
+
+int runCompare(int argc, char** argv) {
+    std::string goodPath;
+    std::string badPath;
+    std::string savePath;
+    crack::DetectorConfig detCfg;
+
+    for (int i = 2; i < argc; ++i) {
+        const std::string arg = argv[i];
+        std::string val;
+        if (arg == "--good" && nextArg(argc, argv, i, goodPath)) {
+        } else if (arg == "--bad" && nextArg(argc, argv, i, badPath)) {
+        } else if (arg == "--save" && nextArg(argc, argv, i, savePath)) {
+        } else if (arg == "--hist-thresh" && nextArg(argc, argv, i, val)) {
+            detCfg.histThreshold = std::stoi(val);
+        }
+    }
+
+    if (goodPath.empty() || badPath.empty() || savePath.empty()) {
+        std::cerr << "Error: --compare requires --good <img1>, --bad <img2>, and --save <out.png>.\n";
+        return 1;
+    }
+
+    cv::Mat goodImg = cv::imread(goodPath);
+    cv::Mat badImg = cv::imread(badPath);
+    if (goodImg.empty() || badImg.empty()) {
+        std::cerr << "Error: failed to read comparison images.\n";
+        return 1;
+    }
+
+    const auto detGood = crack::extractSeamROI(goodImg, detCfg);
+    const auto detBad = crack::extractSeamROI(badImg, detCfg);
+    if (!detGood.ok || detGood.roiImage.empty() || !detBad.ok || detBad.roiImage.empty()) {
+        std::cerr << "Error: ROI extraction failed during comparison.\n";
+        return 1;
+    }
+
+    const cv::Mat featGood = crack::extractVerticalProjectionFeature(detGood.roiImage);
+    const cv::Mat featBad = crack::extractVerticalProjectionFeature(detBad.roiImage);
+    const std::string goodName = fs::path(goodPath).filename().string() + " (Normal, w=" + std::to_string(detGood.seamWidth) + ")";
+    const std::string badName = fs::path(badPath).filename().string() + " (Crack, w=" + std::to_string(detBad.seamWidth) + ")";
+
+    const cv::Mat chart = crack::renderFeatureComparison(featGood, featBad, goodName, badName);
+    const fs::path outPath(savePath);
+    if (outPath.has_parent_path()) {
+        fs::create_directories(outPath.parent_path());
+    }
+    cv::imwrite(savePath, chart);
+    std::cout << "Saved feature comparison chart to " << savePath << "\n";
     return 0;
 }
 
@@ -591,6 +657,9 @@ int main(int argc, char** argv) {
     }
     if (cmd == "--inspect") {
         return runInspect(argc, argv);
+    }
+    if (cmd == "--compare") {
+        return runCompare(argc, argv);
     }
     if (cmd == "--batch") {
         return runBatch(argc, argv);

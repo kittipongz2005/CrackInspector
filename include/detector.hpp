@@ -21,10 +21,12 @@ struct DetectorConfig {
 struct DetectionResult {
     bool ok = false;
     bool edgeFound = false;
+    bool usedFallback = false;
     std::string errorMessage;
 
     cv::Mat inputImage;
     cv::Mat grayImage;
+    cv::Mat sobelGrad;
     cv::Mat edgeMask;
     cv::Mat croppedCircle;
     cv::Mat polarImage;
